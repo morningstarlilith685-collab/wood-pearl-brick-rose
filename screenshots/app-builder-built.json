@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "The Unbound Diary",
+      "hasCanvas": false,
+      "bodyTextLen": 346,
+      "bodyTextHash": "9d997a2dc5693a9f83d0e5f0e6e05616347091ea682241b425da24c4e6a5b06d",
+      "bodyTextPrefix": "THE INVITATION The Unbound Diary This is your painting. It does ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "The Unbound Diary",
+      "hasCanvas": false,
+      "bodyTextLen": 346,
+      "bodyTextHash": "9d997a2dc5693a9f83d0e5f0e6e05616347091ea682241b425da24c4e6a5b06d",
+      "bodyTextPrefix": "THE INVITATION The Unbound Diary This is your painting. It does ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}
