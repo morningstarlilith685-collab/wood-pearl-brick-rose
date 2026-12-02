@@ -388,12 +388,12 @@ function HallPainting() {
         muted
         loop
         playsInline
-        poster="/diary/grin.jpg"
+        poster="/diary/cinema/scare.jpg"
       >
-        <source src="/diary/cinema/grin.mp4" type="video/mp4" />
+        <source src="/diary/cinema/scare.mp4?v=2" type="video/mp4" />
       </video>
-      <button type="button" className="mt-3 min-h-11 font-display text-lg text-ink" onClick={hear}>
-        {heard ? "It is looking out of the paint." : "Let it speak."}
+      <button type="button" className="mt-3 min-h-11 font-display text-lg text-paper" onClick={hear}>
+        {heard ? "Don't look away." : "Let it speak."}
       </button>
     </div>
   );
@@ -401,8 +401,6 @@ function HallPainting() {
 
 function Cover({
   onOpen,
-  cast,
-  onPerson,
   onArchives,
   onScreening,
 }: {
@@ -413,39 +411,32 @@ function Cover({
   onScreening: () => void;
 }) {
   return (
-    <section className="paper flex min-h-[70vh] flex-1 flex-col px-6 py-10 sm:px-12 sm:py-14">
-      <p className="font-display text-sm tracking-[0.32em] text-ember uppercase">The invitation</p>
-      <h1 className="font-display mt-3 text-5xl leading-none font-medium text-ink sm:text-7xl">The Unbound Diary</h1>
-      <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft">
-        This is your painting. It does not stay still.
-      </p>
+    <section className="flex min-h-[70vh] flex-1 flex-col bg-night px-4 py-6 text-paper sm:px-10 sm:py-10">
       <HallPainting />
-      <div className="flex flex-wrap gap-3">
+      <p className="font-display text-sm tracking-[0.32em] text-ember uppercase">The invitation</p>
+      <h1 className="font-display mt-3 text-4xl leading-none font-medium sm:text-6xl">The Unbound Diary</h1>
+      <div className="mt-8 flex flex-wrap gap-3">
         <button
           type="button"
-          className="inline-flex min-h-12 items-center bg-ink px-6 text-paper hover:bg-leather"
+          className="inline-flex min-h-12 items-center bg-ember px-6 text-paper"
           onClick={onScreening}
         >
           Screening room
         </button>
         <button
           type="button"
-          className="inline-flex min-h-12 items-center border border-ink px-6 text-ink hover:bg-ink hover:text-paper"
+          className="inline-flex min-h-12 items-center border border-paper/40 px-6 text-paper"
           onClick={onArchives}
         >
           Forbidden Archives
         </button>
         <button
           type="button"
-          className="inline-flex min-h-12 items-center border border-ink px-6 text-ink hover:bg-ink hover:text-paper"
+          className="inline-flex min-h-12 items-center border border-paper/40 px-6 text-paper"
           onClick={onOpen}
         >
           Open to the first page
         </button>
-      </div>
-      <div className="mt-8">
-        <p className="font-display text-sm tracking-[0.2em] text-ink-soft uppercase">Filed, not displayed</p>
-        <CastRow people={cast} onPerson={onPerson} />
       </div>
     </section>
   );
