@@ -504,6 +504,28 @@ export const CHOICE_PLATES: Record<string, { src: string; alt: string }> = {
   answer: PLATES["after-answer"],
 };
 
+export function causeOf(pageId: string, choices: Record<string, string>): Choice | null {
+  for (const page of Object.values(PAGES)) {
+    const picked = choices[page.id];
+    if (!picked || !page.choices) continue;
+    const choice = page.choices.find((item) => item.id === picked);
+    if (choice?.next === pageId) return choice;
+  }
+  return null;
+}
+
+export function costOf(choice: Choice): string {
+  const moved = (Object.keys(choice.deltas) as StatKey[])
+    .filter((key) => choice.deltas[key])
+    .map((key) => {
+      const label = STATS.find((stat) => stat.key === key)?.label ?? key;
+      const value = choice.deltas[key] ?? 0;
+      return `${label} ${value > 0 ? "rises" : "falls"}`;
+    });
+  if (choice.seal) moved.push("a sealed page opens");
+  return moved.join(" · ");
+}
+
 export function codaParagraphs(choices: Record<string, string>): string[] {
   const island = choices.figure;
   const house = choices["home-ask"];

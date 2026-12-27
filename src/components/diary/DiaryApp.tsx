@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { SEALS, STATS, PLATES, CHOICE_PLATES, codaParagraphs, getPage } from "@/lib/diary/story";
-import { castFor, COVER_CAST, PEOPLE, type Person } from "@/lib/diary/cast";
+import { SEALS, STATS, PLATES, CHOICE_PLATES, codaParagraphs, costOf, causeOf, getPage } from "@/lib/diary/story";
+import { castFor, PEOPLE, type Person } from "@/lib/diary/cast";
 import { score } from "@/lib/diary/score";
 import { SCENES, REEL, type Scene } from "@/lib/diary/cinema";
 import { useDiary } from "@/lib/diary/store";
@@ -45,7 +45,9 @@ function Diary() {
   const atEnd = index >= trail.length - 1;
   const chosen = page ? choices[page.id] : undefined;
   const episode = page?.episode ?? "cover";
-  const cast = onCover ? COVER_CAST.map((id) => PEOPLE[id]) : castFor(pageId);
+  const cast = onCover
+    ? Object.values(PEOPLE).filter((person) => person.video)
+    : castFor(pageId);
 
   useEffect(() => {
     if (musicOn) score.setScene(episode, echoes);
@@ -98,16 +100,19 @@ function Diary() {
                 <p className="font-display text-right text-sm text-ink-soft italic">The year is omitted</p>
               </header>
               <div className="hairline mb-8" />
-              {PAINTING_PAGES.has(page.id) ? (
-                <HallPainting />
+              {page.choices && !chosen ? (
+                <WatchingPainting />
+              ) : page.id.startsWith("after-") || PAINTING_PAGES.has(page.id) ? (
+                <TurnedPainting />
               ) : PLATES[page.id] ? (
                 <img
                   src={PLATES[page.id].src}
                   alt={PLATES[page.id].alt}
-                  className="mb-8 aspect-video w-full border border-rule object-cover"
+                  className="plate-wrong mb-8 aspect-video w-full border border-rule object-cover"
                 />
               ) : null}
-              <CastRow people={cast} onPerson={setPersonId} />
+              {page.id.startsWith("after-") ? <Kept choices={choices} pageId={page.id} onSeal={setSlip} /> : null}
+              <CastRow people={cast} onPerson={setPersonId} large />
               <div className="flex-1 space-y-5 text-[1.05rem] leading-relaxed text-ink">
                 {(page.coda ? codaParagraphs(choices) : page.paragraphs).map((paragraph) => (
                   <p key={paragraph.slice(0, 48)}>{paragraph}</p>
@@ -122,7 +127,10 @@ function Diary() {
                       key={choice.id}
                       type="button"
                       className="flex w-full items-center gap-4 border border-rule bg-paper px-3 py-3 text-left text-ink transition-colors hover:border-ember hover:bg-paper-deep"
-                      onClick={() => choose(page.id, choice.id, choice.next, choice.deltas, choice.seal)}
+                      onClick={() => {
+                        choose(page.id, choice.id, choice.next, choice.deltas, choice.seal);
+                        if (choice.seal) setSlip(choice.seal);
+                      }}
                     >
                       {CHOICE_PLATES[choice.id] ? (
                         <img
@@ -131,7 +139,10 @@ function Diary() {
                           className="h-16 w-28 shrink-0 border border-rule object-cover"
                         />
                       ) : null}
-                      <span className="block font-display text-lg leading-snug">{choice.label}</span>
+                      <span>
+                        <span className="block font-display text-lg leading-snug">{choice.label}</span>
+                        <span className="mt-1 block text-sm text-ember">{costOf(choice)}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -258,7 +269,7 @@ function Archives({
         {SCENES.map((scene) => (
           <li key={scene.id}>
             <button type="button" className="w-full text-left" onClick={onScreen}>
-              <img src={scene.poster} alt={scene.title} className="aspect-video w-full border border-rule object-cover" />
+              <img src={scene.poster} alt={scene.title} className="plate-wrong aspect-video w-full border border-rule object-cover" />
               <span className="mt-2 block font-display text-lg leading-tight">{scene.title}</span>
             </button>
           </li>
@@ -269,14 +280,9 @@ function Archives({
         {people.map((person) => (
           <li key={person.id}>
             <button type="button" className="w-full text-left" onClick={() => onPerson(person.id)}>
-              {person.src ? (
-                <img src={person.src} alt="" className="aspect-video w-full border border-rule object-cover" />
-              ) : (
-                <span className="flex aspect-video w-full items-end border border-rule bg-paper-deep p-3 font-display text-lg text-ink">
-                  Not given a face
-                </span>
-              )}
+              <HorrorPortrait person={person} large />
               <span className="mt-2 block font-display text-lg leading-tight">{person.name}</span>
+              <span className="block text-sm text-ink-soft">{person.turn}</span>
             </button>
           </li>
         ))}
@@ -285,7 +291,7 @@ function Archives({
       <ul className="mt-4 space-y-8">
         {plates.map((plate) => (
           <li key={plate.src}>
-            <img src={plate.src} alt={plate.alt} className="aspect-video w-full border border-rule object-cover" />
+            <img src={plate.src} alt={plate.alt} className="plate-wrong aspect-video w-full border border-rule object-cover" />
             <p className="mt-2 text-sm text-ink-soft">{plate.alt}</p>
           </li>
         ))}
@@ -341,7 +347,7 @@ function Screening({ onBack }: { onBack: () => void }) {
               className={`w-full border p-2 text-left ${current.id === scene.id ? "border-ember" : "border-rule"}`}
               onClick={() => setCurrent(scene)}
             >
-              <img src={scene.poster} alt={scene.title} className="aspect-video w-full object-cover" />
+              <img src={scene.poster} alt={scene.title} className="plate-wrong aspect-video w-full object-cover" />
               <span className="mt-2 block font-display text-lg leading-tight">{scene.title}</span>
             </button>
           </li>
@@ -359,6 +365,57 @@ function Screening({ onBack }: { onBack: () => void }) {
 }
 
 const PAINTING_PAGES = new Set(["hall", "grin", "painting-ask", "after-richard", "after-child", "after-answer"]);
+
+function WatchingPainting() {
+  return <PaintingFilm src="/diary/cinema/scare.mp4" poster="/diary/cinema/scare.jpg" line="It is watching the page." />;
+}
+
+function TurnedPainting() {
+  return <PaintingFilm src="/diary/cinema/turned.mp4" poster="/diary/grin.jpg" line="It turned because you wrote." />;
+}
+
+function PaintingFilm({ src, poster, line }: { src: string; poster: string; line: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    video.muted = true;
+    void video.play();
+  }, [src]);
+  return (
+    <div className="mb-8">
+      <video ref={ref} className="plate-wrong aspect-video w-full border border-rule bg-night" autoPlay muted loop playsInline poster={poster}>
+        <source src={src} type="video/mp4" />
+      </video>
+      <p className="mt-2 font-display text-lg text-ember">{line}</p>
+    </div>
+  );
+}
+
+function Kept({
+  choices,
+  pageId,
+  onSeal,
+}: {
+  choices: Record<string, string>;
+  pageId: string;
+  onSeal: (id: string) => void;
+}) {
+  const choice = causeOf(pageId, choices);
+  if (!choice) return null;
+  return (
+    <div className="mb-8 border-l-2 border-ember pl-4">
+      <p className="font-display text-sm tracking-[0.2em] text-ember uppercase">What the page kept</p>
+      <p className="mt-2 font-display text-xl leading-snug">{choice.label}</p>
+      <p className="mt-2 text-ink">{costOf(choice)}.</p>
+      {choice.seal ? (
+        <button type="button" className="mt-3 min-h-11 text-left text-ember underline" onClick={() => onSeal(choice.seal!)}>
+          Read the sealed page
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 function HallPainting() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -401,6 +458,8 @@ function HallPainting() {
 
 function Cover({
   onOpen,
+  cast,
+  onPerson,
   onArchives,
   onScreening,
 }: {
@@ -412,9 +471,20 @@ function Cover({
 }) {
   return (
     <section className="flex min-h-[70vh] flex-1 flex-col bg-night px-4 py-6 text-paper sm:px-10 sm:py-10">
-      <HallPainting />
       <p className="font-display text-sm tracking-[0.32em] text-ember uppercase">The invitation</p>
       <h1 className="font-display mt-3 text-4xl leading-none font-medium sm:text-6xl">The Unbound Diary</h1>
+      <p className="mt-3 max-w-lg text-[#b9ad9b]">The faces are already turning. Open one.</p>
+      <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {cast.map((person) => (
+          <li key={person.id}>
+            <button type="button" className="w-full text-left" onClick={() => onPerson(person.id)}>
+              <HorrorPortrait person={person} large />
+              <span className="mt-2 block font-display text-lg leading-tight text-paper">{person.name}</span>
+              <span className="block text-sm leading-tight text-[#b9ad9b]">{person.turn}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       <div className="mt-8 flex flex-wrap gap-3">
         <button
           type="button"
@@ -442,24 +512,62 @@ function Cover({
   );
 }
 
-function CastRow({ people, onPerson }: { people: Person[]; onPerson: (id: string) => void }) {
+function HorrorPortrait({ person, large }: { person: Person; large?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    video.muted = true;
+    void video.play();
+  }, [person.video]);
+
   return (
-    <ul className="mt-4 flex gap-3 overflow-x-auto pb-1">
+    <span className={`horror-frame is-${person.horror} block ${large ? "aspect-video" : "aspect-[3/4]"} w-full`}>
+      {person.video ? (
+        <video
+          ref={ref}
+          className="horror-face"
+          autoPlay
+          muted
+          loop
+          playsInline
+          poster={person.src}
+        >
+          <source src={person.video} type="video/mp4" />
+        </video>
+      ) : person.src ? (
+        <img src={person.src} alt="" className="horror-face" />
+      ) : (
+        <span className="horror-blank font-display text-sm leading-tight">No face was given</span>
+      )}
+      <span className="horror-eyes" aria-hidden />
+      <span className="horror-mouth" aria-hidden />
+      <span className="horror-water" aria-hidden />
+    </span>
+  );
+}
+
+function CastRow({
+  people,
+  onPerson,
+  dark,
+  large,
+}: {
+  people: Person[];
+  onPerson: (id: string) => void;
+  dark?: boolean;
+  large?: boolean;
+}) {
+  return (
+    <ul className={`mt-4 grid gap-3 pb-1 ${large ? "grid-cols-2 sm:grid-cols-3" : "flex overflow-x-auto"}`}>
       {people.map((person) => (
-        <li key={person.id} className="w-36 shrink-0">
+        <li key={person.id} className={large ? "" : "w-36 shrink-0"}>
           <button type="button" className="w-full text-left" onClick={() => onPerson(person.id)}>
-            {person.src ? (
-              <img
-                src={person.src}
-                alt=""
-                className="aspect-video w-full border border-rule object-cover"
-              />
-            ) : (
-              <span className="flex aspect-video w-full items-end border border-rule bg-paper-deep p-2 font-display text-sm leading-tight text-ink">
-                Not given a face
-              </span>
-            )}
-            <span className="mt-2 block font-display text-sm leading-tight text-ink">{person.name}</span>
+            <HorrorPortrait person={person} large={large} />
+            <span className={`mt-2 block font-display text-sm leading-tight ${dark ? "text-paper" : "text-ink"}`}>
+              {person.name}
+            </span>
+            <span className={`block text-xs leading-tight ${dark ? "text-[#b9ad9b]" : "text-ink-soft"}`}>{person.turn}</span>
           </button>
         </li>
       ))}
@@ -563,14 +671,17 @@ function PersonCard({ person, onClose }: { person: Person; onClose: () => void }
         aria-labelledby="person-title"
         onClick={(event) => event.stopPropagation()}
       >
-        {person.src ? (
-          <img src={person.src} alt="" className="mb-5 aspect-video w-full border border-rule object-cover" />
+        {person.src || person.horror === "blank" ? (
+          <div className="mb-5">
+            <HorrorPortrait person={person} large />
+          </div>
         ) : null}
         <p className="font-display text-xs tracking-[0.28em] text-ember uppercase">On this page</p>
         <h2 id="person-title" className="font-display mt-2 text-3xl">
           {person.name}
         </h2>
         <p className="mt-5 leading-relaxed">{person.line}</p>
+        <p className="mt-4 leading-relaxed text-ember">{person.turn}</p>
         <button type="button" className="mt-8 min-h-11 bg-ink px-5 text-paper" onClick={onClose}>
           Close the margin
         </button>
